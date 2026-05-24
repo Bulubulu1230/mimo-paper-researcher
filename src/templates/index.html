@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔬 AI Research Paper Assistant</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', sans-serif; background: linear-gradient(135deg, #0c2340 0%, #1a5276 100%); min-height: 100vh; color: #333; }
+        .container { max-width: 900px; margin: 0 auto; padding: 20px; }
+        header { text-align: center; padding: 30px 0; color: white; }
+        header h1 { font-size: 2.5em; margin-bottom: 10px; }
+        header p { font-size: 1.1em; opacity: 0.9; }
+        .card { background: white; border-radius: 16px; padding: 30px; margin: 20px 0; box-shadow: 0 10px 40px rgba(0,0,0,0.2); }
+        .tabs { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+        .tab { padding: 10px 18px; border: 2px solid #0c2340; border-radius: 25px; cursor: pointer; background: white; color: #0c2340; font-weight: 600; transition: all 0.3s; font-size: 0.9em; }
+        .tab.active, .tab:hover { background: #0c2340; color: white; }
+        textarea, input[type="text"] { width: 100%; border: 2px solid #e0e0e0; border-radius: 12px; padding: 14px; font-size: 15px; margin-top: 10px; }
+        textarea { height: 120px; resize: vertical; }
+        textarea:focus, input[type="text"]:focus { outline: none; border-color: #1a5276; }
+        .btn { background: linear-gradient(135deg, #0c2340, #1a5276); color: white; border: none; padding: 14px 30px; border-radius: 25px; font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 15px; transition: all 0.3s; }
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 5px 20px rgba(12,35,64,0.4); }
+        .result { background: #f8f9fa; border-radius: 12px; padding: 20px; margin-top: 20px; display: none; white-space: pre-wrap; line-height: 1.6; max-height: 500px; overflow-y: auto; }
+        .result.show { display: block; }
+        .badge { display: inline-block; padding: 4px 12px; border-radius: 15px; font-size: 0.85em; margin: 3px; background: #e8f0fe; color: #0c2340; }
+        .loading { display: none; text-align: center; padding: 20px; }
+        .spinner { border: 4px solid #e0e0e0; border-top: 4px solid #0c2340; border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; margin: 0 auto 10px; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🔬 AI Research Paper Assistant</h1>
+            <p>Literature reviews, gap analysis, methodology suggestions & citations</p>
+        </header>
+        <div class="card">
+            <div class="tabs">
+                <div class="tab active" onclick="switchTab(this,'review')">📚 Review</div>
+                <div class="tab" onclick="switchTab(this,'gap')">🔍 Gap Analysis</div>
+                <div class="tab" onclick="switchTab(this,'method')">🧪 Methodology</div>
+                <div class="tab" onclick="switchTab(this,'cite')">📝 Cite</div>
+                <div class="tab" onclick="switchTab(this,'summary')">📋 Summary</div>
+            </div>
+            <div id="tab-review">
+                <textarea id="topic" placeholder="Enter your research topic..."></textarea>
+                <button class="btn" onclick="doResearch('literature_review')">📚 Generate Literature Review</button>
+            </div>
+            <div id="tab-gap" style="display:none;">
+                <textarea id="gap-topic" placeholder="Enter field to analyze for gaps..."></textarea>
+                <button class="btn" onclick="doResearch('gap_analysis')">🔍 Analyze Research Gaps</button>
+            </div>
+            <div id="tab-method" style="display:none;">
+                <textarea id="method-topic" placeholder="Describe your research area..."></textarea>
+                <button class="btn" onclick="doResearch('methodology')">🧪 Suggest Methodology</button>
+            </div>
+            <div id="tab-cite" style="display:none;">
+                <textarea id="cite-info" placeholder="Paste paper details (title, authors, year, journal)..."></textarea>
+                <input type="text" id="cite-style" placeholder="Citation style (APA, MLA, IEEE, Chicago)">
+                <button class="btn" onclick="doCite()">📝 Format Citation</button>
+            </div>
+            <div id="tab-summary" style="display:none;">
+                <textarea id="summary-topic" placeholder="Topic for executive summary..."></textarea>
+                <button class="btn" onclick="doResearch('summary')">📋 Generate Summary</button>
+            </div>
+            <div class="loading" id="loading"><div class="spinner"></div><p>🔬 Researching...</p></div>
+            <div class="result" id="result"></div>
+        </div>
+    </div>
+    <script>
+        function switchTab(el, tab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            el.classList.add('active');
+            document.querySelectorAll('[id^="tab-"]').forEach(p => p.style.display = 'none');
+            document.getElementById('tab-' + tab).style.display = 'block';
+        }
+        async function doResearch(task) {
+            const topicEl = document.getElementById('topic') || document.getElementById('gap-topic') || document.getElementById('method-topic') || document.getElementById('summary-topic');
+            const topic = topicEl.value.trim();
+            if (!topic) return alert('Enter a topic!');
+            document.getElementById('loading').style.display = 'block';
+            try {
+                const resp = await fetch('/api/research', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({topic, task}) });
+                const data = await resp.json();
+                const r = document.getElementById('result');
+                r.innerHTML = data.raw_response || JSON.stringify(data, null, 2);
+                r.classList.add('show');
+            } catch(e) { document.getElementById('result').innerHTML = 'Error: ' + e.message; }
+            document.getElementById('loading').style.display = 'none';
+        }
+        async function doCite() {
+            const paper = document.getElementById('cite-info').value.trim();
+            const style = document.getElementById('cite-style').value.trim() || 'APA';
+            if (!paper) return alert('Enter paper details!');
+            document.getElementById('loading').style.display = 'block';
+            try {
+                const resp = await fetch('/api/cite', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({paper, style}) });
+                const data = await resp.json();
+                const r = document.getElementById('result');
+                r.innerHTML = '<span class="badge">' + style + '</span>\n\n' + (data.raw_response || JSON.stringify(data, null, 2));
+                r.classList.add('show');
+            } catch(e) { document.getElementById('result').innerHTML = 'Error: ' + e.message; }
+            document.getElementById('loading').style.display = 'none';
+        }
+    </script>
+</body>
+</html>
